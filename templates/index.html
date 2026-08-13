@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Processing System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="main-header">
+    <div class="header-inner">
+        <div class="brand-area">
+            <div class="brand-logo">E</div>
+            <div>
+                <div class="brand-name">Excel Processing System</div>
+                <div class="brand-description">GL / SL Validation &amp; Processing</div>
+            </div>
+        </div>
+        <div class="system-status"><span class="status-dot"></span>System Ready</div>
+    </div>
+</header>
+
+<main class="landing-page">
+    <section class="hero-section">
+        <div class="hero-content">
+            <div class="eyebrow">FINANCE AUTOMATION</div>
+            <h1>Validate and process your <span>Excel files automatically.</span></h1>
+            <p class="hero-description">
+                Upload your GL or SL workbook and let the system automatically detect,
+                validate, clean and prepare your file for processing.
+            </p>
+            <div class="feature-list">
+                <div class="feature-item"><div class="feature-icon">✓</div><div><strong>Automatic GL / SL Detection</strong><span>Detect uploader type based on workbook data.</span></div></div>
+                <div class="feature-item"><div class="feature-icon">✓</div><div><strong>Required Field Validation</strong><span>Identify missing or incomplete required data.</span></div></div>
+                <div class="feature-item"><div class="feature-icon">✓</div><div><strong>Automatic Data Cleaning</strong><span>Clean spaces and normalize supported values.</span></div></div>
+                <div class="feature-item"><div class="feature-icon">✓</div><div><strong>Error Highlighting</strong><span>Quickly locate cells that need attention.</span></div></div>
+            </div>
+        </div>
+
+        <div class="upload-panel">
+            <div class="upload-panel-header">
+                <div><h2>Upload Workbook</h2><p>Select your GL or SL Excel file</p></div>
+                <div class="excel-badge">XLSX</div>
+            </div>
+            <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+                <label class="drop-zone" for="excelFile" id="dropZone">
+                    <div class="upload-symbol">↑</div>
+                    <div class="drop-title">Drop your Excel file here</div>
+                    <div class="drop-subtitle">or click to browse your computer</div>
+                    <div class="selected-file" id="selectedFile">No file selected</div>
+                    <input type="file" id="excelFile" name="file" accept=".xlsx,.xlsm" required hidden>
+                </label>
+                <div class="file-requirements"><span>Supported: .xlsx, .xlsm</span><span>Max: 20 MB</span></div>
+                <button class="process-button" type="submit"><span>Upload &amp; Process</span><span>→</span></button>
+            </form>
+            <div class="security-note">
+                <div class="security-icon">🔒</div>
+                <div><strong>Secure processing</strong><span>Uploaded files are processed locally and temporary files are removed.</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="capability-section">
+        <div class="capability-card"><div class="capability-number">01</div><strong>Detect</strong><span>Automatically identify GL or SL.</span></div>
+        <div class="capability-arrow">→</div>
+        <div class="capability-card"><div class="capability-number">02</div><strong>Validate</strong><span>Check required fields and workbook integrity.</span></div>
+        <div class="capability-arrow">→</div>
+        <div class="capability-card"><div class="capability-number">03</div><strong>Clean</strong><span>Automatically correct supported data issues.</span></div>
+        <div class="capability-arrow">→</div>
+        <div class="capability-card"><div class="capability-number">04</div><strong>Download</strong><span>Get the processed Excel workbook.</span></div>
+    </section>
+</main>
+
+<footer class="footer">Excel Processing System <span>•</span> Internal Processing Tool</footer>
+
+<script>
+    const fileInput = document.getElementById("excelFile");
+    const selectedFile = document.getElementById("selectedFile");
+    const dropZone = document.getElementById("dropZone");
+
+    fileInput.addEventListener("change", function () {
+        if (this.files.length > 0) {
+            selectedFile.textContent = this.files[0].name;
+            selectedFile.classList.add("has-file");
+        }
+    });
+
+    dropZone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+    });
+
+    dropZone.addEventListener("dragleave", function () {
+        dropZone.classList.remove("dragging");
+    });
+
+    dropZone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+        if (event.dataTransfer.files.length > 0) {
+            fileInput.files = event.dataTransfer.files;
+            selectedFile.textContent = event.dataTransfer.files[0].name;
+            selectedFile.classList.add("has-file");
+        }
+    });
+</script>
+</body>
+</html>

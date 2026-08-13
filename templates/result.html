@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-content">
+        <div class="brand">Excel Processing System</div>
+        <div class="subtitle">Processing Result</div>
+    </div>
+</header>
+<div class="container">
+    <div class="card">
+        <h2 class="card-title">{{ filename }}</h2>
+        <div class="status-grid">
+            <div class="status-item">
+                <div class="status-label">Status</div>
+                <div class="status-value">
+                    {% if processing_result.success %}
+                        <span class="badge badge-success">Ready</span>
+                    {% else %}
+                        <span class="badge badge-danger">Validation Failed</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">File Type</div>
+                <div class="status-value"><span class="badge badge-info">{{ processing_result.file_type }}</span></div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Detection Confidence</div>
+                <div class="status-value">
+                    {% if processing_result.file_type != "UNKNOWN" %}
+                        {{ processing_result.detection_confidence }}%
+                    {% else %}
+                        Needs Review
+                    {% endif %}
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Detected Data Sheet</div>
+                <div class="status-value">{{ processing_result.detection_sheet or "Not identified" }}</div>
+            </div>
+            {% if processing_result.field_validation %}
+            <div class="status-item">
+                <div class="status-label">Rows Checked</div>
+                <div class="status-value">{{ processing_result.field_validation.rows_checked }}</div>
+            </div>
+            {% endif %}
+            {% if processing_result.cleaning %}
+            <div class="status-item">
+                <div class="status-label">Cells Cleaned</div>
+                <div class="status-value">{{ processing_result.cleaning.cleaned_cells }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Spaces Trimmed</div>
+                <div class="status-value">{{ processing_result.cleaning.text_trimmed }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Numbers Converted</div>
+                <div class="status-value">{{ processing_result.cleaning.numbers_converted }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if processing_result.errors %}
+    <div class="card">
+        <h2 class="card-title">❌ Validation Errors</h2>
+        <ul class="error-list">
+            {% for error in processing_result.errors %}
+            <li>
+                {% if error.sheet %}<strong>{{ error.sheet }}</strong>{% endif %}
+                {% if error.row %} — Row {{ error.row }}{% endif %}
+                — {{ error.message }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if processing_result.business_validation %}
+    <div class="card">
+        <div class="change-header">
+            <div>
+                <h2 class="card-title">GL Content Validation</h2>
+                <p class="section-description">Debit and Credit balance verification</p>
+            </div>
+            {% if processing_result.business_validation.balanced %}
+                <span class="badge badge-success">Balanced</span>
+            {% else %}
+                <span class="badge badge-danger">Not Balanced</span>
+            {% endif %}
+        </div>
+        <div class="status-grid">
+            <div class="status-item"><div class="status-label">Primary Data Sheet</div><div class="status-value">{{ processing_result.business_validation.sheet }}</div></div>
+            <div class="status-item"><div class="status-label">Debit Total</div><div class="status-value amount-display">{{ "{:,.2f}".format(processing_result.business_validation.debit_total) }}</div></div>
+            <div class="status-item"><div class="status-label">Credit Total</div><div class="status-value amount-display">{{ "{:,.2f}".format(processing_result.business_validation.credit_total) }}</div></div>
+            <div class="status-item"><div class="status-label">Difference</div><div class="status-value amount-display">{{ "{:,.2f}".format(processing_result.business_validation.difference) }}</div></div>
+        </div>
+        <div class="business-result {% if processing_result.business_validation.balanced %}business-result-success{% else %}business-result-error{% endif %}">
+            {% if processing_result.business_validation.balanced %}
+                ✓ GL Debit and Credit totals are balanced.
+            {% else %}
+                ✕ GL Debit and Credit totals do not match.
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if processing_result.cleaning %}
+    <div class="card">
+        <div class="change-header">
+            <div>
+                <h2 class="card-title">Change Results</h2>
+                <p class="section-description">Review all automatic changes made during processing.</p>
+            </div>
+            <div class="change-count">{{ processing_result.cleaning.cleaned_cells }} change(s)</div>
+        </div>
+
+        {% if processing_result.cleaning.details %}
+        <div class="changes-table-wrapper">
+            <table class="changes-table">
+                <thead>
+                    <tr><th>Action</th><th>Sheet</th><th>Cell</th><th>Before</th><th>After</th></tr>
+                </thead>
+                <tbody>
+                    {% for change in processing_result.cleaning.details %}
+                    <tr>
+                        <td><span class="change-badge">{{ change.action }}</span></td>
+                        <td>{{ change.sheet }}</td>
+                        <td><strong>{{ change.cell }}</strong></td>
+                        <td class="before-value">{{ change.before }}</td>
+                        <td class="after-value">{{ change.after }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="no-changes">✓ No automatic changes were required.</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if processing_result.quality and processing_result.quality.issues %}
+    <div class="card">
+        <h2 class="card-title">⚠ Possible Typographical Issues</h2>
+        <p class="section-description">
+            These values were not automatically changed. Please review the suggested corrections.
+        </p>
+        <div class="changes-table-wrapper quality-table-wrapper">
+            <table class="changes-table">
+                <thead>
+                    <tr><th>Sheet</th><th>Cell</th><th>Current Value</th><th>Issue</th><th>Suggested</th></tr>
+                </thead>
+                <tbody>
+                    {% for issue in processing_result.quality.issues %}
+                    <tr>
+                        <td>{{ issue.sheet }}</td>
+                        <td><strong>{{ issue.cell }}</strong></td>
+                        <td>{{ issue.value }}</td>
+                        <td>{{ issue.reason }}</td>
+                        <td class="after-value">{{ issue.suggested }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h2 class="card-title">Excel Preview</h2>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-box legend-cleaned"></div>Automatically cleaned</div>
+            <div class="legend-item"><div class="legend-box legend-error"></div>Validation error</div>
+            <div class="legend-item"><div class="legend-box legend-quality"></div>Possible typo / needs review</div>
+        </div>
+    </div>
+
+    {% set cleaned = cleaned_locations | default([]) %}
+    {% set errors = error_locations | default([]) %}
+    {% set quality = quality_locations | default([]) %}
+    {% for sheet in excel_info.sheets %}
+    <div class="card sheet-section">
+        <div class="sheet-header">
+            <div>
+                <div class="sheet-name">{{ sheet.name }}</div>
+                <div class="sheet-meta">{{ sheet.rows }} rows • {{ sheet.columns }} columns</div>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                {% for row in sheet.preview %}
+                <tr {% if row and row[0].is_summary %}class="summary-row"{% endif %}>
+                    {% for cell in row %}
+                    {% set location = sheet.name ~ '!' ~ cell.coordinate %}
+                    <td class="{% if location in errors %}error-cell{% elif location in quality %}quality-cell{% elif location in cleaned %}cleaned-cell{% endif %} {% if cell.is_amount %}amount-cell{% endif %}"
+                        {% if location in errors %}title="Validation error"{% elif location in quality %}title="Possible typo / needs review"{% elif location in cleaned %}title="Automatically cleaned"{% endif %}>
+                        {{ cell.value if cell.value is not none else "" }}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="card">
+        <div class="actions">
+            <a class="btn btn-success" href="{{ url_for('download_file', filename=output_filename) }}">⬇ Download Processed File</a>
+            <a class="btn btn-secondary" href="/">Upload Another File</a>
+        </div>
+    </div>
+</div>
+
+{% if validation.valid %}
+<div id="validationToast" class="toast {% if validation.warnings %}toast-warning{% endif %}">
+    <button class="toast-close" type="button" onclick="closeToast()">×</button>
+    <div class="toast-title">
+        {% if validation.warnings %}⚠ File Valid With Warning{% else %}✅ File Validation Passed{% endif %}
+    </div>
+    <div class="toast-text">
+        The uploaded Excel file is valid and can be processed.
+        {% if validation.warnings %}<br><br>{% for warning in validation.warnings %}{{ warning }}<br>{% endfor %}{% endif %}
+    </div>
+</div>
+<script>
+    function closeToast() {
+        const toast = document.getElementById("validationToast");
+        if (toast) { toast.style.display = "none"; }
+    }
+    setTimeout(function () { closeToast(); }, 5000);
+</script>
+{% endif %}
+</body>
+</html>
